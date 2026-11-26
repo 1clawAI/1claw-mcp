@@ -32,6 +32,7 @@ const agents: Record<string, { id: string; flags: Flags }> = {
 };
 
 const counters = { exchanges: 0, profiles: 0, listSecrets: 0 };
+const exchangeHeaders: Record<string, string>[] = [];
 let failNextListSecretsWith403 = false;
 
 function jwt(payload: Record<string, unknown>): string {
@@ -49,6 +50,7 @@ async function fakeVault(url: URL, init?: RequestInit): Promise<Response> {
 
     if (method === "POST" && path === "/v1/auth/agent-token") {
         counters.exchanges++;
+        exchangeHeaders.push({ ...(init?.headers as Record<string, string>) });
         const body = JSON.parse(String(init?.body ?? "{}")) as { api_key?: string };
         const a = agents[body.api_key ?? ""];
         if (!a) return json(401, { detail: "bad key" });
@@ -126,6 +128,7 @@ beforeAll(async () => {
     process.env.PORT = String(port);
     process.env.ONECLAW_MCP_HOST = "127.0.0.1";
     process.env.ONECLAW_BASE_URL = VAULT;
+    process.env.ONECLAW_PROXY_SECRET = "test-proxy-secret";
     delete process.env.ONECLAW_AGENT_API_KEY;
     delete process.env.ONECLAW_AGENT_TOKEN;
     delete process.env.ONECLAW_LOCAL_ONLY;
@@ -148,6 +151,14 @@ afterAll(async () => {
 });
 
 describe("hosted sessions", () => {
+    it("tells the vault which client a key exchange is for (MCPAUTHDOS-P2)", async () => {
+        const before = exchangeHeaders.length;
+        await connect("ocv_a");
+        const h = exchangeHeaders.slice(before).find(Boolean);
+        expect(h?.["x-oneclaw-proxy-secret"]).toBe("test-proxy-secret");
+        expect(h?.["x-oneclaw-client-ip"]).toBe("127.0.0.1");
+    });
+
     it("two agents in one process see disjoint, entitlement-shaped tool lists", async () => {
         const a = await connect("ocv_a");
         const b = await connect("ocv_b");

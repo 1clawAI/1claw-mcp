@@ -20,6 +20,7 @@ import {
     createRateLimiter,
     clientIp,
     clientIpOfRequest,
+    forwardedClientHeaders,
     credentialKey,
     limitFromEnv,
     rateLimitHeaders,
@@ -289,6 +290,9 @@ if (transport === "httpStream") {
             request.headers["X-1Claw-Runtime-Id"] ??
             "") as string;
         const toolsetHeader = (request.headers["x-1claw-toolsets"] ?? "") as string;
+        // The vault rate-limits key exchange per client IP; without these it
+        // sees one IP for every hosted session and ten bad keys lock out all.
+        const forwarded = forwardedClientHeaders(clientIpOfRequest(request));
 
         // Resolve entitlements once, at admission. `canAccess` on every tool
         // reads the snapshot synchronously; the TTL/403 paths refresh it.
@@ -360,11 +364,24 @@ if (transport === "httpStream") {
 
             const tokenRes = await vaultFetch(`${baseUrl}/v1/auth/agent-token`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...forwarded },
                 body: JSON.stringify(body),
             });
             if (!tokenRes.ok) {
                 const status = tokenRes.status;
+                // The vault's own rate limit is the caller's, not a vault
+                // fault: answer 429 with its Retry-After, uncharged.
+                if (status === 429) {
+                    const retryAfter = tokenRes.headers.get("retry-after") ?? "1";
+                    throw new Response(
+                        JSON.stringify({
+                            error: { code: -32000, message: "Too many requests, please try again later." },
+                            id: null,
+                            jsonrpc: "2.0",
+                        }),
+                        { status: 429, headers: { "Content-Type": "application/json", "Retry-After": retryAfter } },
+                    );
+                }
                 let detail = `HTTP ${status}`;
                 try {
                     const errBody = await tokenRes.json() as { detail?: string };
@@ -390,10 +407,13 @@ if (transport === "httpStream") {
                 const checkRes = await vaultFetch(
                     `${baseUrl}/v1/vaults/${resolvedVaultId}`,
                     {
-                        headers: vaultAuthHeaders(
-                            data.access_token,
-                            runtimeIdHeader || undefined,
-                        ),
+                        headers: {
+                            ...vaultAuthHeaders(
+                                data.access_token,
+                                runtimeIdHeader || undefined,
+                            ),
+                            ...forwarded,
+                        },
                     },
                 );
                 if (!checkRes.ok && checkRes.status === 404) {
@@ -504,7 +524,8 @@ if (transport === "httpStream") {
             // Charge only definitive rejections (missing or malformed
             // credential, vault 401/403/404 for it). Anything not marked
             // transient counts, so an unexpected error fails closed.
-            if (ipFailLimiter && !charged.has(request) && !(err instanceof TransientAuthError)) {
+            const rateLimited = err instanceof Response && err.status === 429;
+            if (ipFailLimiter && !charged.has(request) && !(err instanceof TransientAuthError) && !rateLimited) {
                 charged.add(request);
                 ipFailLimiter.hit(ip);
             }

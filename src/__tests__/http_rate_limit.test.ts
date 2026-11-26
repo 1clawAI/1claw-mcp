@@ -151,8 +151,16 @@ describe("HTTP rate limit (MCPRATE-P2)", () => {
         const ip = "198.51.100.40";
         const transient = ["ocv_vault_down", "ocv_vault_busy", "ocv_vault_unreachable"];
         for (let i = 1; i <= 61; i++) {
-            const res = await postMcp(ip, transient[i % 3]);
-            expect(res.status, `request ${i}`).toBe(401);
+            const key = transient[i % 3];
+            const res = await postMcp(ip, key);
+            // The vault's own 429 is passed on as a 429 with Retry-After
+            // (MCPAUTHDOS-P2); a vault outage stays a 401.
+            if (key === "ocv_vault_busy") {
+                expect(res.status, `request ${i}`).toBe(429);
+                expect(res.headers.get("retry-after"), `request ${i}`).toBeTruthy();
+            } else {
+                expect(res.status, `request ${i}`).toBe(401);
+            }
         }
         // The bucket is still empty: 60 definitive rejections before a 429.
         for (let i = 1; i <= 60; i++) expect((await postMcp(ip, "ocv_wrong")).status).toBe(401);

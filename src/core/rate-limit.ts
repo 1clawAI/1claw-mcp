@@ -159,3 +159,16 @@ export function tooManyRequests(d: RateLimitDecision): Response {
         },
     );
 }
+
+/**
+ * Headers that tell the vault which client a server-side call is made for,
+ * so its per-IP auth bucket counts that client and not this server's egress
+ * address (MCPAUTHDOS-P2). The vault honours `x-oneclaw-client-ip` only next to
+ * a matching `x-oneclaw-proxy-secret`; without a configured secret nothing is
+ * sent and the vault sees this server, as before.
+ */
+export function forwardedClientHeaders(ip: string): Record<string, string> {
+    const secret = process.env.ONECLAW_PROXY_SECRET ?? "";
+    if (!secret || !ip) return {};
+    return { "x-oneclaw-client-ip": ip, "x-oneclaw-proxy-secret": secret };
+}
