@@ -240,3 +240,12 @@ CVE-2026-71200
 # client in its entrypoint path; libpam is only present as an essential base
 # package. Drop once bookworm ships a fix.
 CVE-2025-6020
+
+# CVE-2026-124851: zstd 1.5.1-1.5.7 decoder can leak up to 64 KiB of an
+# internal buffer through decompressed output (bookworm libzstd1
+# 1.5.4+dfsg2-5, no fixed version; trixie has DSA-6657-1). Read 2026-11-26.
+# Needs an attacker who submits zstd data to a decompressor and reads the
+# result. Nothing in this image decompresses zstd: libzstd1 is here only as
+# an apt/dpkg dependency of the base, and no Rust crate (vault) or npm package
+# (MCP) uses zstd. Drop once bookworm ships a fix or the base moves to trixie.
+CVE-2026-124851
