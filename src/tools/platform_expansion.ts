@@ -360,6 +360,13 @@ export function platformSetConnectionSpendPolicyTool(client: OneClawClient) {
   };
 }
 
+const KEEP_WARM_DESC =
+  "Keep one instance alive while the runtime is running, so in-memory state and background work survive between requests (no scale to zero). Needs a preset with at least 1 vCPU (medium or larger). On update, takes effect at the next start.";
+const PERSISTENT_VOLUME_DESC =
+  "Mount a persistent folder at /data that survives restarts, redeploys and image updates. Needs a paid plan and a preset with at least 1 vCPU (medium or larger). It is object storage mounted as files: fine for files, caches and light SQLite use, but not a block device (slow random writes, no file locking guarantees). On update, takes effect at the next start; turning it off keeps the files until the runtime is deleted, and deleting the runtime deletes them.";
+const STARTUP_COMMAND_DESC =
+  "Command the container runs at start, at most 8192 bytes. Put a longer script in source_repo or env_public and run it from a short command.";
+
 export function platformCreateConnectionRuntimeTool(client: OneClawClient) {
   return {
     name: "platform_create_connection_runtime" as const,
@@ -370,9 +377,28 @@ export function platformCreateConnectionRuntimeTool(client: OneClawClient) {
       name: z.string(),
       agent_id: z.string().uuid().optional(),
       template: z.string().optional(),
-      preset: z.string().optional(),
+      preset: z
+        .string()
+        .optional()
+        .describe("Size preset (default medium). keep_warm and persistent_volume need medium or larger (at least 1 vCPU)."),
       expose_http: z.boolean().optional(),
       slug: z.string().optional(),
+      inbound_auth: z
+        .enum(["api_key", "jwt", "public"])
+        .optional()
+        .describe("How HTTP callers authenticate when expose_http is on"),
+      env_public: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe("Plain (non-secret) environment variables for the container"),
+      idle_timeout_secs: z.number().int().optional(),
+      startup_command: z
+        .string()
+        .max(8192)
+        .optional()
+        .describe(STARTUP_COMMAND_DESC),
+      keep_warm: z.boolean().optional().describe(KEEP_WARM_DESC),
+      persistent_volume: z.boolean().optional().describe(PERSISTENT_VOLUME_DESC),
     }),
     execute: async (args: Record<string, unknown>) => {
       try {
@@ -634,6 +660,121 @@ export function platformGetConnectionRuntimeTool(client: OneClawClient) {
           args.runtime_id,
         );
         return JSON.stringify(result, null, 2);
+      } catch (err) {
+        if (err instanceof OneClawApiError) throw new UserError(err.detail);
+        throw err;
+      }
+    },
+  };
+}
+
+export function platformUpdateConnectionRuntimeTool(client: OneClawClient) {
+  return {
+    name: "platform_update_connection_runtime" as const,
+    description:
+      "Change a Cloud Runtime the app provisioned on a platform connection (plt_ auth). Only the fields given change. Image, source repo and shell settings are not changeable here; they are the end user's to change.",
+    parameters: z.object({
+      connection_id: z.string().uuid(),
+      runtime_id: z.string().uuid(),
+      name: z.string().optional(),
+      env_public: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe("Plain (non-secret) environment variables for the container"),
+      idle_timeout_secs: z.number().int().optional(),
+      startup_command: z
+        .string()
+        .max(8192)
+        .optional()
+        .describe(STARTUP_COMMAND_DESC),
+      expose_http: z.boolean().optional(),
+      slug: z.string().optional(),
+      inbound_auth: z
+        .enum(["api_key", "jwt", "public"])
+        .optional()
+        .describe("How HTTP callers authenticate when expose_http is on"),
+      keep_warm: z.boolean().optional().describe(KEEP_WARM_DESC),
+      persistent_volume: z.boolean().optional().describe(PERSISTENT_VOLUME_DESC),
+    }),
+    execute: async (args: Record<string, unknown>) => {
+      try {
+        const { connection_id, runtime_id, ...body } = args;
+        const result = await client.platformUpdateConnectionRuntime(
+          connection_id as string,
+          runtime_id as string,
+          body,
+        );
+        return JSON.stringify(result, null, 2);
+      } catch (err) {
+        if (err instanceof OneClawApiError) throw new UserError(err.detail);
+        throw err;
+      }
+    },
+  };
+}
+
+export function platformManageConnectionRuntimeTool(client: OneClawClient) {
+  return {
+    name: "platform_manage_connection_runtime" as const,
+    description:
+      "Start, stop or restart a Cloud Runtime the app provisioned on a platform connection (plt_ auth). Start needs the runtime stopped or failed; a runtime that is already starting answers with its current state.",
+    parameters: z.object({
+      connection_id: z.string().uuid(),
+      runtime_id: z.string().uuid(),
+      action: z.enum(["start", "stop", "restart"]),
+    }),
+    execute: async (args: {
+      connection_id: string;
+      runtime_id: string;
+      action: "start" | "stop" | "restart";
+    }) => {
+      try {
+        const result = await client.platformManageConnectionRuntime(
+          args.connection_id,
+          args.runtime_id,
+          args.action,
+        );
+        return JSON.stringify(result, null, 2);
+      } catch (err) {
+        if (err instanceof OneClawApiError) throw new UserError(err.detail);
+        throw err;
+      }
+    },
+  };
+}
+
+export function platformGetConnectionRuntimeLogsTool(client: OneClawClient) {
+  return {
+    name: "platform_get_connection_runtime_logs" as const,
+    description:
+      "Recent sanitized logs of a Cloud Runtime on a platform connection (plt_ auth). No password step-up; every read is recorded in the end user's audit log.",
+    parameters: z.object({
+      connection_id: z.string().uuid(),
+      runtime_id: z.string().uuid(),
+      tail: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Number of recent log lines to return (default 50)"),
+    }),
+    execute: async (args: { connection_id: string; runtime_id: string; tail?: number }) => {
+      try {
+        const result = await client.platformGetConnectionRuntimeLogs(
+          args.connection_id,
+          args.runtime_id,
+          args.tail ?? 50,
+        );
+        const entries = result.entries ?? [];
+        if (entries.length === 0) return `No logs available for runtime ${args.runtime_id}.`;
+        const lines = entries.map((entry) => {
+          const parts: string[] = [];
+          if (entry.timestamp) parts.push(`[${entry.timestamp}]`);
+          if (entry.level) parts.push(`${entry.level}`.toUpperCase());
+          if (entry.message) parts.push(String(entry.message));
+          return parts.join(" ") || JSON.stringify(entry);
+        });
+        return `Logs for runtime ${args.runtime_id} (${lines.length} lines):\n${lines.join("\n")}`;
       } catch (err) {
         if (err instanceof OneClawApiError) throw new UserError(err.detail);
         throw err;

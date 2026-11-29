@@ -278,6 +278,46 @@ export class PlatformApi extends ClientCore {
         );
     }
 
+    /**
+     * Change a runtime the app provisioned on this connection (plt_ scoped).
+     * Accepts name, env_public, idle_timeout_secs, startup_command,
+     * expose_http, slug, inbound_auth, keep_warm, persistent_volume.
+     */
+    async platformUpdateConnectionRuntime(
+        connectionId: string,
+        runtimeId: string,
+        data: Record<string, unknown>,
+    ): Promise<Record<string, unknown>> {
+        return this.request<Record<string, unknown>>(
+            `${this.baseUrl}/v1/platform/connections/${connectionId}/runtimes/${runtimeId}`,
+            { method: "PATCH", body: JSON.stringify(data) },
+        );
+    }
+
+    /** Start, stop or restart a runtime the app provisioned on this connection (plt_ scoped). */
+    async platformManageConnectionRuntime(
+        connectionId: string,
+        runtimeId: string,
+        action: "start" | "stop" | "restart",
+    ): Promise<Record<string, unknown>> {
+        return this.request<Record<string, unknown>>(
+            `${this.baseUrl}/v1/platform/connections/${connectionId}/runtimes/${runtimeId}/${action}`,
+            { method: "POST" },
+        );
+    }
+
+    /** Recent sanitized logs of a connection runtime (plt_ scoped; every read is audited). */
+    async platformGetConnectionRuntimeLogs(
+        connectionId: string,
+        runtimeId: string,
+        tail?: number,
+    ): Promise<{ entries: Array<{ timestamp?: string; message: string; level?: string }> }> {
+        const qs = tail ? `?tail=${tail}` : "";
+        return this.request(
+            `${this.baseUrl}/v1/platform/connections/${connectionId}/runtimes/${runtimeId}/logs${qs}`,
+        );
+    }
+
     /** Delete a runtime the app provisioned on this connection (plt_ scoped). */
     async platformDeleteConnectionRuntime(
         connectionId: string,

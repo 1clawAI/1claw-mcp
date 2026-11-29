@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.64.3 (2026-11-29)
+
+### Added
+
+- **Full lifecycle for a platform connection's runtime (plt_ auth).** `platform_update_connection_runtime` (PATCH: name, env_public, idle_timeout_secs, startup_command, expose_http, slug, inbound_auth, keep_warm, persistent_volume; image, source repo and shell settings stay the end user's to change), `platform_manage_connection_runtime` (start, stop, restart) and `platform_get_connection_runtime_logs` (sanitized entries, no password step-up, every read audited in the end user's org).
+- `keep_warm` and `persistent_volume` on `platform_create_connection_runtime`, plus `inbound_auth`, `env_public`, `idle_timeout_secs` and `startup_command`, which the vault already accepted. `keep_warm` keeps one instance alive between requests so in-memory state and background work survive. `persistent_volume` mounts a folder at `/data` that survives restarts, redeploys and image updates; it is object storage mounted as files, not a block device. Both need a preset with at least 1 vCPU (medium or larger); the volume also needs a paid plan. Changes to either take effect at the next start.
+
+### Changed
+
+- `startup_command` is documented and checked at the vault's new limit of 8192 bytes (was 2048).
+- 166 tools (165 hosted), up from 163; `tool-manifest.json` regenerated.
+- `@1claw/mcp-vault` and `@1claw/mcp-guard` move to 0.64.3 in lockstep.
+
 ## 0.64.2 (2026-11-19)
 
 Security release. No tool names, parameters or behaviour change for a client within the limits.

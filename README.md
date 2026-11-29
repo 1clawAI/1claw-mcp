@@ -177,8 +177,11 @@ Every tool belongs to one toolset (`src/toolsets.ts`). Which toolsets a session 
 | `platform_list_connection_pending_approvals` | List pending approvals for a connection (includes payload hash). |
 | `platform_get_template` | Get a bootstrap template by ID. |
 | `platform_set_connection_spend_policy` | Set or replace spend policy for a connection (plt_ auth). |
-| `platform_create_connection_runtime` | Create a Cloud Runtime for a connection agent. |
+| `platform_create_connection_runtime` | Create a Cloud Runtime for a connection agent; optional `keep_warm` and `persistent_volume` (both need a preset with at least 1 vCPU; the volume also needs a paid plan). |
 | `platform_get_connection_runtime` | Get a connection-scoped runtime by ID. |
+| `platform_update_connection_runtime` | Change a connection runtime: name, env_public, idle timeout, startup_command (max 8192 bytes), HTTP exposure, keep_warm, persistent_volume (plt_ auth). |
+| `platform_manage_connection_runtime` | Start, stop or restart a connection runtime (plt_ auth). |
+| `platform_get_connection_runtime_logs` | Recent sanitized logs of a connection runtime; every read is audited in the end user's org (plt_ auth). |
 | `platform_connection_passkey_enroll_begin` | Begin WebAuthn passkey enrollment for a connected user. |
 | `platform_connection_passkey_enroll_complete` | Complete passkey enrollment for a connected end-user (plt_ auth). |
 | `platform_connection_agent_chat` | Chat with an agent on a platform connection. |
@@ -501,4 +504,4 @@ Configure these via the agent's `shroud_config` JSON in the dashboard, SDK (`Cre
 
 This package is registered as `io.github.1clawAI/1claw-mcp` on the [MCP Registry](https://registry.modelcontextprotocol.io). Publishing uses the "Publish to MCP Registry" workflow on `1clawAI/1claw-mcp` (GitHub OIDC).
 
-npm: `@1claw/mcp` v0.64.2; MCP Registry: `io.github.1clawAI/1claw-mcp` @ **0.64.2**
+npm: `@1claw/mcp` v0.64.3; MCP Registry: `io.github.1clawAI/1claw-mcp` @ **0.64.3**

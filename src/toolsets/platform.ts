@@ -3,7 +3,7 @@ import { platformAppStatsTool } from "../tools/platform_app_stats.js";
 import { platformBootstrapUserTool } from "../tools/platform_bootstrap_user.js";
 import { platformCreateAppTool } from "../tools/platform_create_app.js";
 import { platformCreateTemplateTool } from "../tools/platform_create_template.js";
-import { platformDeleteAppTool, platformSiweChallengeTool, platformTransferOwnershipTool, platformGetTemplateTool, platformPreviewTemplateTool, platformListEntitlementsTool, platformGetSpendPolicyTool, platformGetConnectionTool, platformConnectionUsageTool, platformGetConnectionSpendPolicyTool, platformSetConnectionSpendPolicyTool, platformListConnectionApprovalsTool, platformGetConnectionApprovalTool, platformDecideConnectionApprovalTool, platformListConnectionPendingApprovalsTool, platformCreateConnectionPendingApprovalTool, platformDecideConnectionPendingApprovalTool, platformCreateConnectionRuntimeTool, platformGetConnectionRuntimeTool, platformDeleteConnectionRuntimeTool, platformConnectionAgentChatTool, platformListConnectionSigningKeysTool, platformGetConnectionSigningKeyTool, platformDeactivateConnectionSigningKeyTool, platformPatchConnectionAgentTool, platformConnectionPasskeyEnrollBeginTool, platformConnectionPasskeyEnrollCompleteTool, platformGetConnectionPortfolioTool, platformListConnectionAutomationsTool, platformGetConnectionOtelSummaryTool, platformGetConnectionOtelThreatsTool, platformGetConnectionOtelTopologyTool } from "../tools/platform_expansion.js";
+import { platformDeleteAppTool, platformSiweChallengeTool, platformTransferOwnershipTool, platformGetTemplateTool, platformPreviewTemplateTool, platformListEntitlementsTool, platformGetSpendPolicyTool, platformGetConnectionTool, platformConnectionUsageTool, platformGetConnectionSpendPolicyTool, platformSetConnectionSpendPolicyTool, platformListConnectionApprovalsTool, platformGetConnectionApprovalTool, platformDecideConnectionApprovalTool, platformListConnectionPendingApprovalsTool, platformCreateConnectionPendingApprovalTool, platformDecideConnectionPendingApprovalTool, platformCreateConnectionRuntimeTool, platformGetConnectionRuntimeTool, platformDeleteConnectionRuntimeTool, platformUpdateConnectionRuntimeTool, platformManageConnectionRuntimeTool, platformGetConnectionRuntimeLogsTool, platformConnectionAgentChatTool, platformListConnectionSigningKeysTool, platformGetConnectionSigningKeyTool, platformDeactivateConnectionSigningKeyTool, platformPatchConnectionAgentTool, platformConnectionPasskeyEnrollBeginTool, platformConnectionPasskeyEnrollCompleteTool, platformGetConnectionPortfolioTool, platformListConnectionAutomationsTool, platformGetConnectionOtelSummaryTool, platformGetConnectionOtelThreatsTool, platformGetConnectionOtelTopologyTool } from "../tools/platform_expansion.js";
 import { platformGetFleetTool, platformListFleetAgentsTool, platformPlanFleetRolloutTool } from "../tools/platform_fleet.js";
 import { platformGrantAccessTool } from "../tools/platform_grant_access.js";
 import { platformListAppsTool } from "../tools/platform_list_apps.js";
@@ -53,6 +53,9 @@ export const platformToolset: ToolsetModule = {
         platformCreateConnectionRuntimeTool,
         platformGetConnectionRuntimeTool,
         platformDeleteConnectionRuntimeTool,
+        platformUpdateConnectionRuntimeTool,
+        platformManageConnectionRuntimeTool,
+        platformGetConnectionRuntimeLogsTool,
         platformConnectionAgentChatTool,
         platformListConnectionSigningKeysTool,
         platformGetConnectionSigningKeyTool,
