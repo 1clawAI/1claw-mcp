@@ -10,7 +10,7 @@
 ### Changed
 
 - `startup_command` is documented and checked at the vault's new limit of 8192 bytes (was 2048).
-- 166 tools (165 hosted), up from 163; `tool-manifest.json` regenerated.
+- 166 tools (165 hosted), up from 163; `tool-manifest.json` regenerated. The README and `plugin.json`, which still said 160 and 155, now say 165.
 - `@1claw/mcp-vault` and `@1claw/mcp-guard` move to 0.64.3 in lockstep.
 
 ## 0.64.2 (2026-11-19)
