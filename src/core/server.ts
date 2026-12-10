@@ -238,6 +238,45 @@ if (transport === "httpStream") {
     });
 }
 
+/** Public URL of the hosted MCP endpoint, and the OAuth issuer it trusts. */
+const publicMcpBase = (process.env.ONECLAW_PUBLIC_MCP_URL ?? "https://mcp.1claw.co").replace(/\/+$/, "");
+const mcpResourceUrl = process.env.ONECLAW_MCP_RESOURCE_URL ?? `${publicMcpBase}/mcp`;
+// Not ONECLAW_BASE_URL: that is the vault's internal run.app address, and an
+// issuer that differs from the authorization server's own `issuer` is
+// rejected by strict clients.
+const oauthIssuer = (process.env.ONECLAW_OAUTH_ISSUER ?? "https://api.1claw.co").replace(/\/+$/, "");
+
+/** A 401 for a rejected credential, with the RFC 9728 pointer to our metadata. */
+function unauthorizedResponse(message: string): Response {
+    const desc = message.replace(/["\\\r\n]/g, " ").slice(0, 300);
+    return new Response(
+        JSON.stringify({ error: { code: -32000, message }, id: null, jsonrpc: "2.0" }),
+        {
+            status: 401,
+            headers: {
+                "Content-Type": "application/json",
+                "WWW-Authenticate":
+                    `Bearer resource_metadata="${publicMcpBase}/.well-known/oauth-protected-resource", ` +
+                    `scope="mcp", error="invalid_token", error_description="${desc}"`,
+            },
+        },
+    );
+}
+
+/** The vault an agent JWT is limited to, when it names exactly one. */
+function singleVaultFromJwt(token: string): string | undefined {
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return undefined;
+        const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString()) as { vault_ids?: unknown };
+        return Array.isArray(payload.vault_ids) && payload.vault_ids.length === 1 && typeof payload.vault_ids[0] === "string"
+            ? payload.vault_ids[0]
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 if (transport === "httpStream") {
     // The HTTP layer (mcp-proxy) calls `authenticate` on EVERY POST, not once
     // per MCP session, and swaps the result into the session via
@@ -284,7 +323,7 @@ if (transport === "httpStream") {
     ): Promise<SessionAuth> => {
         const auth = (request.headers["authorization"] ?? "") as string;
         const credential = auth.replace(/^Bearer\s+/i, "").trim();
-        const vaultIdHeader = (request.headers["x-vault-id"] ?? "") as string;
+        let vaultIdHeader = (request.headers["x-vault-id"] ?? "") as string;
         const agentIdHeader = (request.headers["x-agent-id"] ?? "") as string;
         const runtimeIdHeader = (request.headers["x-1claw-runtime-id"] ??
             request.headers["X-1Claw-Runtime-Id"] ??
@@ -429,10 +468,13 @@ if (transport === "httpStream") {
             });
         }
 
-        // ── JWT path (legacy): static token, requires X-Vault-ID ──
+        // ── JWT path: a static agent token, or one issued through MCP OAuth ──
+        // An OAuth client sends no X-Vault-ID; its token is narrowed to the
+        // one vault the person approved, so that claim names the vault.
+        if (!vaultIdHeader) vaultIdHeader = singleVaultFromJwt(credential) ?? "";
         if (!vaultIdHeader)
             throw new Error(
-                "Missing X-Vault-ID header (required when using a JWT; use an ocv_ API key instead for auto-discovery)",
+                "Missing X-Vault-ID header (required when using a JWT that can reach several vaults; use an ocv_ API key instead for auto-discovery)",
             );
 
         // SEC-005: Verify the JWT belongs to an agent (sub starts with "agent:")
@@ -529,7 +571,12 @@ if (transport === "httpStream") {
                 charged.add(request);
                 ipFailLimiter.hit(ip);
             }
-            throw err;
+            // A definitive credential failure says where to get a token
+            // (RFC 9728 / MCP authorization), so an OAuth-capable client can
+            // start the flow. A vault outage does not: re-authenticating
+            // would not help, and would send the person to a sign-in page.
+            if (err instanceof Response || err instanceof TransientAuthError) throw err;
+            throw unauthorizedResponse(err instanceof Error ? err.message : "Unauthorized");
         }
         admissions.set(key, { session, validatedAt: now, lastSeen: now });
         chargeCredential(request, credential);
@@ -842,27 +889,28 @@ server.addResource({
 if (transport === "httpStream") {
     // fastmcp serves this Hono app only for requests mcp-proxy declined, so
     // middleware here never sees POST /mcp; the limiter is applied inline.
-    server.getApp().get("/.well-known/oauth-protected-resource", (c) => {
-        // Unauthenticated, so it is charged to the client IP like a failed
-        // authentication.
-        if (ipFailLimiter) {
-            const env = c.env as { incoming?: http.IncomingMessage } | undefined;
-            const d = ipFailLimiter.hit(clientIp((n) => c.req.header(n), env?.incoming?.socket?.remoteAddress));
-            for (const [k, v] of Object.entries(rateLimitHeaders(d))) c.header(k, v);
-            if (d.limited) return c.json({ error: "Too many requests, please try again later." }, 429);
-        }
-        const resource =
-            process.env.ONECLAW_MCP_RESOURCE_URL ??
-            `${process.env.ONECLAW_PUBLIC_MCP_URL ?? "https://mcp.1claw.co"}/mcp`;
-        return c.json({
-            resource,
-            authorization_servers: [
-                process.env.ONECLAW_BASE_URL ?? "https://api.1claw.co",
-            ],
-            bearer_methods_supported: ["header"],
-            scopes_supported: ["openid", "profile", "email"],
+    // Served at the origin root and at the path form RFC 9728 §3.1 derives
+    // from the resource URL (/.well-known/oauth-protected-resource/mcp).
+    for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"]) {
+        server.getApp().get(path, (c) => {
+            // Unauthenticated, so it is charged to the client IP like a failed
+            // authentication.
+            if (ipFailLimiter) {
+                const env = c.env as { incoming?: http.IncomingMessage } | undefined;
+                const d = ipFailLimiter.hit(clientIp((n) => c.req.header(n), env?.incoming?.socket?.remoteAddress));
+                for (const [k, v] of Object.entries(rateLimitHeaders(d))) c.header(k, v);
+                if (d.limited) return c.json({ error: "Too many requests, please try again later." }, 429);
+            }
+            return c.json({
+                resource: mcpResourceUrl,
+                authorization_servers: [oauthIssuer],
+                bearer_methods_supported: ["header"],
+                scopes_supported: ["mcp"],
+                resource_name: "1Claw MCP",
+                resource_documentation: "https://1claw.co/docs/vaults/mcp/oauth",
+            });
         });
-    });
+    }
 }
 
 

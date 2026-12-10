@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **OAuth sign-in on the hosted server.** A rejected or missing credential on `POST /mcp` now answers 401 with `WWW-Authenticate: Bearer resource_metadata="https://mcp.1claw.co/.well-known/oauth-protected-resource"`, so clients that implement MCP authorization (claude.ai, ChatGPT, Claude Code, Cursor, VS Code) can start "Sign in with 1Claw" instead of needing an API key. A vault outage still answers without the header, so it does not send anyone to a sign-in page.
+- An agent JWT limited to one vault (what OAuth issues) is admitted without `X-Vault-ID`.
+- The protected-resource metadata is also served at `/.well-known/oauth-protected-resource/mcp` (RFC 9728 path form).
+
+### Fixed
+
+- The protected-resource metadata named the vault's internal Cloud Run address as its authorization server, which does not match the server's own issuer (`https://api.1claw.co`). It now reads `ONECLAW_OAUTH_ISSUER` (default `https://api.1claw.co`), and advertises the `mcp` scope instead of `openid profile email`.
+
 ## 0.64.3 (2026-11-29)
 
 ### Added
