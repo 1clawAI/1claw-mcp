@@ -11,7 +11,7 @@
 # node images ship a `node` user for exactly this, and running the server as
 # root means any RCE starts with the ability to rewrite the application it just
 # compromised.
-FROM node:22-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392 AS builder
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS builder
 
 WORKDIR /app
 
@@ -26,7 +26,7 @@ RUN npx tsc
 RUN npm prune --production
 
 # ── Runtime ───────────────────────────────────────────
-FROM node:22-slim@sha256:c3de60bf2f9dd0ac6370e6117950ff62d6e339527e7472301c9c78a017978392
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 
 # Apply Debian security updates, same as vault/Dockerfile's runtime stage.
 #
