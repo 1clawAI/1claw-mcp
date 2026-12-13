@@ -29,6 +29,11 @@ RUN npm prune --production
 FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 WORKDIR /app
 ENV NODE_ENV=production
+# Same step as Dockerfile: the base ships OS packages with fixed HIGH CVEs,
+# and it is already the newest build of its tag, so the build upgrades them.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /app/node_modules node_modules/
 COPY --from=builder /app/dist dist/
 COPY --from=builder /app/package.json ./
