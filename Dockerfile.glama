@@ -32,6 +32,9 @@ ENV NODE_ENV=production
 COPY --from=builder /app/node_modules node_modules/
 COPY --from=builder /app/dist dist/
 COPY --from=builder /app/package.json ./
+# The newest node:22-slim build can still carry Debian packages with released
+# security fixes; take them before dropping privileges.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 # stdio (default, no MCP_TRANSPORT) + no ONECLAW_* creds => local-only mode.
 # Drop privileges before serving. Last, so the COPY steps above still run as
 # root and the files stay root-owned and read-only to this user -- the server
