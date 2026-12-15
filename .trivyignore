@@ -249,3 +249,12 @@ CVE-2025-6020
 # an apt/dpkg dependency of the base, and no Rust crate (vault) or npm package
 # (MCP) uses zstd. Drop once bookworm ships a fix or the base moves to trixie.
 CVE-2026-124851
+
+# CVE-2026-91094: dpkg-source can modify or delete files outside the build
+# tree through a symlink when it applies quilt patches from a crafted source
+# package (bookworm dpkg 1.21.23, fix deferred by Debian). Read 2026-12-15.
+# Needs dpkg-source run on an attacker-supplied source package. Neither image
+# builds or unpacks Debian source packages: dpkg is here only as an essential
+# base package, used by apt at image build time on Debian's own archive.
+# Drop once bookworm ships a fix or the base moves to trixie.
+CVE-2026-91094
