@@ -51,6 +51,15 @@ export function requestApprovalTool(client: OneClawClient) {
             "The server derives its own tier from policy and the payload and takes the higher " +
             "of the two — you can ask for a stricter review, never a weaker one.",
         ),
+      challenge: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{1,86}$/)
+        .optional()
+        .describe(
+          "Optional. base64url (no padding), up to 64 bytes decoded, for example sha256 of the " +
+            "exact statement being approved. Copied unchanged into the signed receipt, so the " +
+            "receipt proves which statement was approved.",
+        ),
     }),
     execute: async (
       args: {
@@ -61,6 +70,7 @@ export function requestApprovalTool(client: OneClawClient) {
         payload?: Record<string, unknown>;
         reason?: string;
         declared_risk_tier?: number;
+        challenge?: string;
       },
       { log }: { log: { info: (msg: string) => void } },
     ) => {
@@ -73,6 +83,7 @@ export function requestApprovalTool(client: OneClawClient) {
           payload: args.payload,
           reason: args.reason,
           declared_risk_tier: args.declared_risk_tier,
+          challenge: args.challenge,
         });
         log.info(`approval requested: ${result.id}`);
 

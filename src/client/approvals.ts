@@ -34,10 +34,20 @@ export class ApprovalsApi extends ClientCore {
 
     async getApprovalStatus(
         approvalId: string,
-    ): Promise<{ status: string; expires_at?: string | null }> {
-        return this.request<{ status: string; expires_at?: string | null }>(
-            `${this.baseUrl}/v1/approvals/${approvalId}/status`,
-        );
+        waitSeconds?: number,
+    ): Promise<{
+        status: string;
+        expires_at?: string | null;
+        risk_tier?: number;
+        decided_by?: string | null;
+        decided_at?: string | null;
+        challenge?: string | null;
+        auth_method?: string | null;
+        receipt?: string | null;
+        receipt_kid?: string | null;
+    }> {
+        const wait = waitSeconds ? `?wait=${Math.min(30, Math.max(0, Math.floor(waitSeconds)))}` : "";
+        return this.request(`${this.baseUrl}/v1/approvals/${approvalId}/status${wait}`);
     }
 
     async requestApproval(data: {
@@ -52,6 +62,8 @@ export class ApprovalsApi extends ClientCore {
         declared_risk_tier?: number;
         /** @deprecated Renamed to `declared_risk_tier`. Still accepted. */
         risk_tier?: number;
+        /** base64url, up to 64 bytes decoded; echoed into the signed receipt. */
+        challenge?: string;
     }): Promise<ApprovalResponse> {
         return this.request<ApprovalResponse>(
             `${this.baseUrl}/v1/approvals/request`,
