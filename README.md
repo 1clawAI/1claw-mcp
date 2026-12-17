@@ -72,7 +72,7 @@ pnpm run build
 
 ## Tools
 
-The server ships **165 tools** (166 with `proxy_request` in local daemon mode) but a session only ever sees the **toolsets it is entitled to** — a vault-only agent is offered ~24 tools, not 165. **`inspect_content`** also runs in **`ONECLAW_LOCAL_ONLY=true`** mode without vault credentials. Also includes the `vault://secrets` resource.
+The server ships **169 tools** (170 with `proxy_request` in local daemon mode) but a session only ever sees the **toolsets it is entitled to** — a vault-only agent is offered ~24 tools, not 169. **`inspect_content`** also runs in **`ONECLAW_LOCAL_ONLY=true`** mode without vault credentials. Also includes the `vault://secrets` resource.
 
 ### Split packages
 
@@ -99,6 +99,7 @@ Every tool belongs to one toolset (`src/toolsets.ts`). Which toolsets a session 
 | `cards` | `cards_enabled` | cards and gift cards (5) |
 | `memory` | `memory_enabled` | memory + `get_peer_context` (6) |
 | `channels` | `shroud_enabled` | Telegram / WhatsApp / Discord channels (3) |
+| `relays` | on an [agent relay](https://1claw.co/docs/treasury/agent-relays) (`has_relays`) | `list_relays`, `send_relay_message`, `read_relay_inbox`, `ack_relay_message` (4) |
 | `directory` | `discoverable` | agent directory + job board (4) |
 | `treasury`, `delegation`, `chat`, `automations`, `runtimes`, `notification` | opt-in only | the vault has no per-agent flag for these; ask for them explicitly |
 | `admin` | never on an agent | human-only endpoints (policies, sub-orgs, approval votes, Safe migration…) — only a user JWT over stdio sees them |

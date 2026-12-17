@@ -234,6 +234,12 @@ CVE-2026-118380
 CVE-2026-71199
 CVE-2026-71200
 
+# CVE-2026-137717: MIT krb5 1.20.1-2+deb12u5 (no fixed version), read
+# 2026-12-17 when it first failed the image scan. KDC stack exhaustion, a DoS
+# in the Kerberos KDC, which this image does not install. Same reasoning as the
+# two krb5 blocks above: no KDC, kadmind or GSSAPI service. Drop with them.
+CVE-2026-137717
+
 # CVE-2025-6020: linux-pam pam_namespace directory traversal, local privilege
 # escalation during a PAM login session (bookworm libpam 1.5.2-6+deb12u2, no
 # fixed version). Read 2026-11-14. The image has no login, su, sshd or any PAM
