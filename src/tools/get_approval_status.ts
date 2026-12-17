@@ -10,7 +10,8 @@ export function getApprovalStatusTool(client: OneClawClient) {
       "Approval status (agent-only) for an approval the calling agent created: status, " +
       "expires_at, risk_tier, decided_by and decided_at, and once it is approved or rejected a " +
       "signed receipt (compact JWS) that anyone can verify offline against " +
-      "https://api.1claw.co/.well-known/approval-receipt-keys.json. Pass wait_seconds to wait " +
+      "https://api.1claw.co/.well-known/approval-receipt-keys.json, plus passkey_assertion when " +
+      "the person signed the decision with their own passkey. Pass wait_seconds to wait " +
       "for the decision instead of polling.",
     parameters: z.object({
       approval_id: z

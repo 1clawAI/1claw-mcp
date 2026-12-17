@@ -46,6 +46,8 @@ export interface Entitlements {
     treasurySigner?: boolean;
     /** Agent has an active delegation in either direction. Undefined = unknown. */
     hasDelegations?: boolean;
+    /** On an active agent relay (vault reports `has_relays`). */
+    hasRelays?: boolean;
 }
 
 /** The most conservative snapshot: an agent about which nothing is known. */
@@ -113,7 +115,7 @@ export function installToolsets(modules: readonly ToolsetModule[]): void {
 
 export const TOOLSET_IDS: readonly ToolsetId[] = [
     "inspect", "local", "vault", "approvals", "intents", "execute", "cards", "treasury",
-    "memory", "delegation", "channels", "chat", "automations", "runtimes", "directory",
+    "memory", "delegation", "channels", "relays", "chat", "automations", "runtimes", "directory",
     "notification", "admin", "platform",
 ];
 
@@ -126,7 +128,7 @@ const AGENT_DEFAULT: readonly ToolsetId[] = ["inspect", "vault", "approvals"];
  * with `ONECLAW_MCP_TOOLSETS` / `X-1Claw-Toolsets`.
  */
 const AGENT_OPT_IN: readonly ToolsetId[] = [
-    "treasury", "delegation", "chat", "automations", "runtimes", "notification",
+    "treasury", "delegation", "relays", "chat", "automations", "runtimes", "notification",
 ];
 
 export function toolsetOf(toolName: string): ToolsetId {
@@ -183,6 +185,7 @@ export function defaultToolsets(e: Entitlements): Set<ToolsetId> {
     if (e.principal !== "platform" && e.lookup !== "none") {
         if (e.treasurySigner === true) out.add("treasury");
         if (e.hasDelegations === true) out.add("delegation");
+        if (e.hasRelays === true) out.add("relays");
     }
     // Chat is opt-in even for Shroud agents — `channels` is the working
     // surface; `chat` is a self-conversation and rarely what a tool caller wants.

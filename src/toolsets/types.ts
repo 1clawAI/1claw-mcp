@@ -13,6 +13,7 @@ export type ToolsetId =
     | "memory"
     | "delegation"
     | "channels"
+    | "relays"
     | "chat"
     | "automations"
     | "runtimes"

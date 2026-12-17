@@ -119,6 +119,7 @@ export function entitlementsFromProfile(
         memory: flag(p.memory_enabled),
         shroud: flag(p.shroud_enabled),
         discoverable: flag(p.discoverable),
+        hasRelays: flag(p.has_relays),
     };
 }
 
@@ -140,6 +141,7 @@ export function entitlementsFromExchange(
         discoverable: flag(r.discoverable),
         treasurySigner: flag(r.treasury_signer),
         hasDelegations: flag(r.has_delegations),
+        hasRelays: flag(r.has_relays),
     };
 }
 

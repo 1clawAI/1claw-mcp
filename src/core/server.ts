@@ -188,7 +188,8 @@ const serverOpts: ServerOpts = {
         "Tools are grouped into toolsets and only the toolsets this session is entitled to are listed " +
         `(${TOOLSET_IDS.filter((t) => t !== "local" && t !== "platform").join(", ")}). ` +
         "The vault, approvals and inspect toolsets are always on for an agent; intents, execute, cards, " +
-        "memory, channels and directory appear when the agent's flags enable them; treasury, delegation, chat, " +
+        "memory, channels and directory appear when the agent's flags enable them; relays appears when an " +
+        "owner has put the agent on an agent relay; treasury, delegation, chat, " +
         "automations, runtimes and notification are opt-in via the X-1Claw-Toolsets header " +
         "(or ONECLAW_MCP_TOOLSETS over stdio). Entitlements are re-checked periodically and after a 403, and " +
         "the list is refreshed via notifications/tools/list_changed. If a tool you expect is missing, the " +

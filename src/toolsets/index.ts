@@ -8,6 +8,7 @@ import { treasuryToolset } from "./treasury.js";
 import { memoryToolset } from "./memory.js";
 import { delegationToolset } from "./delegation.js";
 import { channelsToolset } from "./channels.js";
+import { relaysToolset } from "./relays.js";
 import { chatToolset } from "./chat.js";
 import { automationsToolset } from "./automations.js";
 import { runtimesToolset } from "./runtimes.js";
@@ -31,6 +32,7 @@ export const TOOLSET_MODULES: readonly ToolsetModule[] = [
     memoryToolset,
     delegationToolset,
     channelsToolset,
+    relaysToolset,
     chatToolset,
     automationsToolset,
     runtimesToolset,

@@ -54,6 +54,8 @@ export interface AgentEntitlementsResponse {
     discoverable: boolean;
     treasury_signer: boolean;
     has_delegations: boolean;
+    /** vault ≥ 0.61.101 spec; absent on older vaults. */
+    has_relays?: boolean;
 }
 
 interface AgentTokenResponse {
@@ -76,6 +78,8 @@ export interface AgentProfileResponse {
     memory_enabled?: boolean;
     shroud_enabled?: boolean;
     discoverable?: boolean;
+    /** On the agent's own read: whether it is on an active agent relay. */
+    has_relays?: boolean;
     platform_app_id?: string | null;
 }
 

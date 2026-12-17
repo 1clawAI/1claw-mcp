@@ -146,3 +146,15 @@ describe("resolveToolsets", () => {
         expect(toolVisible("no_such_tool", new Set(["vault"]), agent())).toBe(false);
     });
 });
+
+describe("relays toolset", () => {
+    it("is on by default only when the vault says the agent is on a relay", () => {
+        expect(resolveToolsets(agent()).has("relays")).toBe(false);
+        expect(resolveToolsets(agent({ hasRelays: false })).has("relays")).toBe(false);
+        expect(resolveToolsets(agent({ hasRelays: true })).has("relays")).toBe(true);
+    });
+    it("can be opted into by an operator, and never reaches a platform session", () => {
+        expect(resolveToolsets(agent(), "vault,relays").has("relays")).toBe(true);
+        expect(resolveToolsets({ ...agent({ hasRelays: true }), principal: "platform" }).has("relays")).toBe(false);
+    });
+});

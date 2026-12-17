@@ -72,6 +72,34 @@ export class ApprovalsApi extends ClientCore {
     }
 
 
+    // ── Agent relays ─────────────────────────────────────
+
+    async listRelays(): Promise<{ relays: Array<{ id: string; from_agent_id: string; to_agent_id: string; name: string; created_at: string }> }> {
+        return this.request(`${this.baseUrl}/v1/agent-relays`);
+    }
+
+    async sendRelayMessage(relayId: string, body: Record<string, unknown>): Promise<{ id: string; relay_id: string; created_at: string }> {
+        return this.request(`${this.baseUrl}/v1/agent-relays/${encodeURIComponent(relayId)}/messages`, {
+            method: "POST",
+            body: JSON.stringify({ body }),
+        });
+    }
+
+    async readRelayInbox(waitSeconds?: number, limit?: number): Promise<{ messages: Array<{ id: string; relay_id: string; from_agent_id: string; body: Record<string, unknown>; created_at: string }> }> {
+        const params = new URLSearchParams();
+        if (waitSeconds) params.set("wait", String(Math.min(30, Math.max(0, Math.floor(waitSeconds)))));
+        if (limit) params.set("limit", String(limit));
+        const qs = params.toString() ? `?${params.toString()}` : "";
+        return this.request(`${this.baseUrl}/v1/agent-relays/inbox${qs}`);
+    }
+
+    async ackRelayMessage(messageId: string): Promise<void> {
+        await this.request(`${this.baseUrl}/v1/agent-relays/inbox/${encodeURIComponent(messageId)}/ack`, {
+            method: "POST",
+            body: "{}",
+        });
+    }
+
     // ── Pending Approvals (Consensus) ────────────────────────────────────
 
     async listPendingApprovals(
