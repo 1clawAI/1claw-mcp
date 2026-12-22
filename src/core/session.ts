@@ -255,12 +255,10 @@ export async function refreshEntitlementsIfStale(
     if (!opts.force && now - session.resolvedAt < ENTITLEMENT_TTL_MS) return false;
     const fresh = await resolveEntitlements(client, opts);
     // Never let a transient failure downgrade a snapshot we already trust
-    // more than the failure tells us — a "failed" refresh keeps the old
-    // flags but still counts as resolved so we don't hammer the vault.
-    const next =
-        fresh.lookup === "failed" && session.entitlements.lookup !== "failed"
-            ? session.entitlements
-            : fresh;
+    // more than the failure tells us: a worse lookup keeps the old flags but
+    // still counts as resolved so we don't hammer the vault.
+    const trust = (e: Entitlements) => (e.lookup === "full" ? 2 : e.lookup === "jwt_only" ? 1 : 0);
+    const next = trust(fresh) < trust(session.entitlements) ? session.entitlements : fresh;
     const before = visibleToolNames(session.toolsets, session.entitlements);
     attachEntitlements(session, next, session.toolsetOverride, now);
     const after = visibleToolNames(session.toolsets, session.entitlements);

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { attachEntitlements, refreshEntitlementsIfStale, resolveEntitlements } from "../core/session.js";
 import { rotateAndStoreTool } from "../tools/secret_versions.js";
 
 const ctx = { log: { info: () => {} } };
@@ -35,6 +36,28 @@ describe("rotate_and_store", () => {
         const { tool, putSecret } = stub();
         await expect(tool.execute({ path: "nope", value: "new" }, ctx)).rejects.toThrow(/type/);
         expect(putSecret).not.toHaveBeenCalled();
+    });
+});
+
+describe("a refresh whose profile GET fails", () => {
+    it("does not replace a full snapshot with a jwt_only one", async () => {
+        const client = {
+            tokenClaims: async () => ({ sub: "agent:a1" }),
+            tokenEntitlements: async () => undefined,
+            refreshAgentToken: async () => {},
+        };
+        const full = await resolveEntitlements(client as never, {
+            fetchProfile: async () => ({ id: "a1", cards_enabled: true }),
+        });
+        const session = attachEntitlements({ agentApiKey: "k" }, full);
+        const changed = await refreshEntitlementsIfStale(session, client as never, {
+            force: true,
+            fetchProfile: async () => {
+                throw new Error("503");
+            },
+        });
+        expect(changed).toBe(false);
+        expect(session.entitlements).toMatchObject({ lookup: "full", cards: true });
     });
 });
 
