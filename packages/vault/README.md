@@ -1,6 +1,6 @@
 # @1claw/mcp-vault
 
-The vault-only build of the [1claw MCP server](https://www.npmjs.com/package/@1claw/mcp): secrets, versions, rotation, env bundles, vaults, sharing, connected accounts, and human approvals — **24 tools**, plus the `vault://secrets` resource.
+The vault-only build of the [1claw MCP server](https://www.npmjs.com/package/@1claw/mcp): secrets, versions, rotation, env bundles, vaults, sharing, connected accounts, and human approvals — **28 tools**, plus the `vault://secrets` resource.
 
 **What is not in this package:** signing, transaction submission, execution bindings, cards, memory, channels, chat, automations, runtimes, directory, platform and admin tools — not hidden, *not in the tree*. The build keeps only the runtime import closure of the entrypoint (`scripts/prune-dist.mjs`), and `src/__tests__/split_packages.test.ts` fails if any of that code becomes reachable. Use `@1claw/mcp` when you need those.
 
