@@ -15,6 +15,7 @@
 - A failed agent profile fetch during a refresh dropped the cards, memory, directory and treasury tools. The last full result is now kept.
 - The 15-minute and post-403 entitlement refresh read the flags cached from the last key exchange, so a revoked toolset stayed offered until the token expired. It now exchanges the key again, at most once a minute.
 - `search_agent_directory` could only show the first page. It now takes `page`, and sends `per_page`, the parameter the API reads, where it sent `page_size`.
+- `approve_pending_approval` reported a rejection as "rejectd".
 
 ## 0.64.3 (2026-11-29)
 

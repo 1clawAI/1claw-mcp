@@ -3,6 +3,7 @@ import { OneClawClient } from "../client/index.js";
 import { attachEntitlements, refreshEntitlementsIfStale, resolveEntitlements } from "../core/session.js";
 import { rotateAndStoreTool } from "../tools/secret_versions.js";
 import { searchDirectoryTool } from "../tools/search_directory.js";
+import { approvePendingApprovalTool } from "../tools/pending_approvals.js";
 import { installToolsets } from "../toolsets.js";
 import { TOOLSET_MODULES } from "../toolsets/index.js";
 
@@ -127,3 +128,11 @@ describe("search_agent_directory", () => {
     });
 });
 
+describe("approve_pending_approval", () => {
+    it("spells both decisions", async () => {
+        const tool = approvePendingApprovalTool({ approvePendingApproval: async () => {} } as never);
+        for (const [decision, past] of [["approve", "approved"], ["reject", "rejected"]] as const) {
+            expect(await tool.execute({ id: "i", decision, payload_hash: "h" }, ctx)).toBe(`Pending approval i ${past}.`);
+        }
+    });
+});
