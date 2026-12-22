@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { OneClawClient } from "../client/index.js";
 import { attachEntitlements, refreshEntitlementsIfStale, resolveEntitlements } from "../core/session.js";
 import { rotateAndStoreTool } from "../tools/secret_versions.js";
+import { searchDirectoryTool } from "../tools/search_directory.js";
 import { installToolsets } from "../toolsets.js";
 import { TOOLSET_MODULES } from "../toolsets/index.js";
 
@@ -109,6 +110,20 @@ describe("a refresh whose profile GET fails", () => {
         });
         expect(changed).toBe(false);
         expect(session.entitlements).toMatchObject({ lookup: "full", cards: true });
+    });
+});
+
+describe("search_agent_directory", () => {
+    it("asks for the page it was given, with the parameter the API takes", async () => {
+        let url = new URL("http://unset");
+        vi.stubGlobal("fetch", async (u: string) => {
+            url = new URL(u);
+            return Response.json({ agents: [], total: 25, page: 3 });
+        });
+        const tool = searchDirectoryTool({ baseUrl: "http://vault.test" } as never);
+        const args = tool.parameters.parse({ page: 3 });
+        await tool.execute(args, ctx);
+        expect(Object.fromEntries(url.searchParams)).toEqual({ page: "3", per_page: "10" });
     });
 });
 

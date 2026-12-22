@@ -24,16 +24,23 @@ export function searchDirectoryTool(client: OneClawClient) {
         .string()
         .optional()
         .describe("Comma-separated tags to filter by"),
+      page: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe("Page of results to return, 10 per page (default 1)"),
     }),
     execute: async (
-      args: { query?: string; tags?: string },
+      args: { query?: string; tags?: string; page?: number },
       { log }: { log: { info: (msg: string) => void } },
     ) => {
       const baseUrl = (client as unknown as { baseUrl: string }).baseUrl || process.env.ONECLAW_API_URL || "https://api.1claw.co";
       const searchParams = new URLSearchParams();
       if (args.query) searchParams.set("q", args.query);
       if (args.tags) searchParams.set("tags", args.tags);
-      searchParams.set("page_size", "10");
+      if (args.page) searchParams.set("page", String(args.page));
+      searchParams.set("per_page", "10");
       const qs = searchParams.toString();
 
       const url = `${baseUrl}/v1/agents/directory${qs ? `?${qs}` : ""}`;
