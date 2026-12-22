@@ -13,6 +13,7 @@
 - The protected-resource metadata named the vault's internal Cloud Run address as its authorization server, which does not match the server's own issuer (`https://api.1claw.co`). It now reads `ONECLAW_OAUTH_ISSUER` (default `https://api.1claw.co`), and advertises the `mcp` scope instead of `openid profile email`.
 - `rotate_and_store` without `type` stored the new version as `api_key`, whatever the secret was. It now keeps the current type, and writes nothing if it cannot find one.
 - A failed agent profile fetch during a refresh dropped the cards, memory, directory and treasury tools. The last full result is now kept.
+- The 15-minute and post-403 entitlement refresh read the flags cached from the last key exchange, so a revoked toolset stayed offered until the token expired. It now exchanges the key again, at most once a minute.
 
 ## 0.64.3 (2026-11-29)
 

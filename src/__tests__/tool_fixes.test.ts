@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OneClawClient } from "../client/index.js";
 import { attachEntitlements, refreshEntitlementsIfStale, resolveEntitlements } from "../core/session.js";
 import { rotateAndStoreTool } from "../tools/secret_versions.js";
+import { installToolsets } from "../toolsets.js";
+import { TOOLSET_MODULES } from "../toolsets/index.js";
 
 const ctx = { log: { info: () => {} } };
 
@@ -36,6 +39,54 @@ describe("rotate_and_store", () => {
         const { tool, putSecret } = stub();
         await expect(tool.execute({ path: "nope", value: "new" }, ctx)).rejects.toThrow(/type/);
         expect(putSecret).not.toHaveBeenCalled();
+    });
+});
+
+installToolsets(TOOLSET_MODULES);
+
+/** A vault whose key exchange reports `cards` until told otherwise. */
+function vault() {
+    const state = { cards: true, down: false, exchanges: 0 };
+    const jwt = `x.${Buffer.from(JSON.stringify({ sub: "agent:a1" })).toString("base64url")}.x`;
+    vi.stubGlobal("fetch", async () => {
+        state.exchanges++;
+        if (state.down) return new Response("{}", { status: 503 });
+        return Response.json({ access_token: jwt, expires_in: 3600, entitlements: { cards: state.cards } });
+    });
+    return state;
+}
+
+async function admit() {
+    const client = new OneClawClient({ baseUrl: "http://vault.test", apiKey: "ocv_test" });
+    const session = attachEntitlements({ agentApiKey: "ocv_test" }, await resolveEntitlements(client));
+    return { client, session };
+}
+
+describe("a forced entitlement refresh", () => {
+    it("exchanges the key again, at most once a minute", async () => {
+        vi.useFakeTimers();
+        const state = vault();
+        const { client, session } = await admit();
+        state.cards = false;
+
+        vi.advanceTimersByTime(61_000);
+        expect(await refreshEntitlementsIfStale(session, client, { force: true })).toBe(true);
+        expect(session.entitlements.cards).toBe(false);
+        await refreshEntitlementsIfStale(session, client, { force: true });
+        expect(state.exchanges).toBe(2);
+    });
+
+    it("keeps the current token when the exchange fails", async () => {
+        vi.useFakeTimers();
+        const state = vault();
+        const { client, session } = await admit();
+        state.down = true;
+
+        vi.advanceTimersByTime(61_000);
+        expect(await refreshEntitlementsIfStale(session, client, { force: true })).toBe(false);
+        expect(session.entitlements).toMatchObject({ lookup: "full", cards: true });
+        expect(await client.tokenClaims()).toEqual({ sub: "agent:a1" });
+        expect(state.exchanges).toBe(2);
     });
 });
 

@@ -253,6 +253,12 @@ export async function refreshEntitlementsIfStale(
 ): Promise<boolean> {
     const now = opts.now ?? Date.now();
     if (!opts.force && now - session.resolvedAt < ENTITLEMENT_TTL_MS) return false;
+    // Otherwise the lookup reads back what the last key exchange returned.
+    try {
+        await client.refreshAgentToken();
+    } catch (err) {
+        opts.warn?.(`entitlement refresh could not exchange the key again (${errMessage(err)})`);
+    }
     const fresh = await resolveEntitlements(client, opts);
     // Never let a transient failure downgrade a snapshot we already trust
     // more than the failure tells us: a worse lookup keeps the old flags but
