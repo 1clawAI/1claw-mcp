@@ -18,7 +18,7 @@ describe("rotate_and_store", () => {
     const stub = () => {
         const putSecret = vi.fn(async () => ({ version: 2 }));
         const client = {
-            listSecrets: vi.fn(async () => ({ secrets: [{ path: "db/pw", type: "password" }] })),
+            listSecrets: vi.fn(async () => ({ secrets: [{ path: "db/pw", type: "password", version: 1 }] })),
             putSecret,
         };
         return { client, putSecret, tool: rotateAndStoreTool(client as never) };
@@ -26,6 +26,18 @@ describe("rotate_and_store", () => {
 
     it("keeps the secret's type when none is given", async () => {
         const { tool, putSecret } = stub();
+        await tool.execute({ path: "db/pw", value: "new" }, ctx);
+        expect(putSecret).toHaveBeenCalledWith("db/pw", { value: "new", type: "password" });
+    });
+
+    it("takes the type from the newest version", async () => {
+        const { tool, client, putSecret } = stub();
+        client.listSecrets.mockResolvedValue({
+            secrets: [
+                { path: "db/pw", type: "generic", version: 1 },
+                { path: "db/pw", type: "password", version: 2 },
+            ],
+        });
         await tool.execute({ path: "db/pw", value: "new" }, ctx);
         expect(putSecret).toHaveBeenCalledWith("db/pw", { value: "new", type: "password" });
     });

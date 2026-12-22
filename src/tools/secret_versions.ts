@@ -15,8 +15,12 @@ export const rotateAndStoreTool = (client: OneClawClient) => ({
         context: { log: { info: (msg: string) => void } },
     ) => {
         // The API defaults a missing type to "generic", so the current one has to be sent.
+        // The list has one entry per stored version, so take the newest.
         const type =
-            args.type ?? (await client.listSecrets()).secrets.find((s) => s.path === args.path)?.type;
+            args.type ??
+            (await client.listSecrets()).secrets
+                .filter((s) => s.path === args.path)
+                .sort((a, b) => b.version - a.version)[0]?.type;
         if (!type) {
             throw new Error(`No secret found at '${args.path}' to take a type from. Pass \`type\` to store it anyway.`);
         }
