@@ -65,8 +65,9 @@ export function approvePendingApprovalTool(client: OneClawClient) {
                 reason: args.reason,
                 credential_type: args.credential_type,
             });
-            log.info(`${args.decision}d pending approval ${args.id}`);
-            return `Pending approval ${args.id} ${args.decision}d.`;
+            const done = args.decision === "approve" ? "approved" : "rejected";
+            log.info(`${done} pending approval ${args.id}`);
+            return `Pending approval ${args.id} ${done}.`;
         },
     };
 }

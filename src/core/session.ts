@@ -253,14 +253,18 @@ export async function refreshEntitlementsIfStale(
 ): Promise<boolean> {
     const now = opts.now ?? Date.now();
     if (!opts.force && now - session.resolvedAt < ENTITLEMENT_TTL_MS) return false;
+    // Otherwise the lookup reads back what the last key exchange returned.
+    try {
+        await client.refreshAgentToken();
+    } catch (err) {
+        opts.warn?.(`entitlement refresh could not exchange the key again (${errMessage(err)})`);
+    }
     const fresh = await resolveEntitlements(client, opts);
     // Never let a transient failure downgrade a snapshot we already trust
-    // more than the failure tells us — a "failed" refresh keeps the old
-    // flags but still counts as resolved so we don't hammer the vault.
-    const next =
-        fresh.lookup === "failed" && session.entitlements.lookup !== "failed"
-            ? session.entitlements
-            : fresh;
+    // more than the failure tells us: a worse lookup keeps the old flags but
+    // still counts as resolved so we don't hammer the vault.
+    const trust = (e: Entitlements) => (e.lookup === "full" ? 2 : e.lookup === "jwt_only" ? 1 : 0);
+    const next = trust(fresh) < trust(session.entitlements) ? session.entitlements : fresh;
     const before = visibleToolNames(session.toolsets, session.entitlements);
     attachEntitlements(session, next, session.toolsetOverride, now);
     const after = visibleToolNames(session.toolsets, session.entitlements);
