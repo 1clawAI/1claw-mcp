@@ -279,3 +279,12 @@ CVE-2026-146838
 # is a transitive base dependency and the server performs no Kerberos auth, so
 # there is no realm trust to abuse. Drop once bookworm ships a fix.
 CVE-2026-144713
+
+# CVE-2026-144715: MIT krb5 integer overflow and buffer overflow in kadmind
+# (the Kerberos admin daemon), bookworm 1.20.1-2+deb12u5, no fixed version,
+# read 2026-12-24. Same position as the krb5 block above: the MCP image runs no
+# KDC/kadmind/GSSAPI service — kadmind ships in krb5-admin-server, which is not
+# installed. libgssapi-krb5-2 / libkrb5-3 / libk5crypto3 / libkrb5support0 are
+# transitive base dependencies and the server reaches no kadmind code path.
+# Drop once bookworm ships a fix.
+CVE-2026-144715
