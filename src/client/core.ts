@@ -136,6 +136,8 @@ function runtimeIdFromJwt(token: string): string | undefined {
 }
 
 const REFRESH_BUFFER_MS = 60_000;
+/** The vault rate-limits key exchange, so a run of 403s must not become a run of exchanges. */
+const MIN_REEXCHANGE_MS = 60_000;
 
 /**
  * Auth, token exchange and the request primitive. Every domain API class
@@ -150,6 +152,7 @@ export class ClientCore {
 
     protected agentCredentials?: { agentId?: string; apiKey: string };
     protected tokenExpiresAt = 0;
+    protected lastExchangeAt = 0;
     protected _entitlements?: AgentEntitlementsResponse;
     protected dpopManager?: DPoPManager;
     protected dpopReady: Promise<void> | null = null;
@@ -203,10 +206,11 @@ export class ClientCore {
         await this.dpopReady;
     }
 
-    protected async ensureToken(): Promise<void> {
+    protected async ensureToken(force = false): Promise<void> {
         if (!this.agentCredentials) return;
-        if (this.token && Date.now() < this.tokenExpiresAt - REFRESH_BUFFER_MS)
+        if (!force && this.token && Date.now() < this.tokenExpiresAt - REFRESH_BUFFER_MS)
             return;
+        this.lastExchangeAt = Date.now();
 
         await this.ensureDPoP();
 
@@ -416,6 +420,15 @@ export class ClientCore {
     async tokenEntitlements(): Promise<AgentEntitlementsResponse | undefined> {
         await this.ensureToken();
         return this._entitlements;
+    }
+
+    /**
+     * Exchange the key again while the JWT is still valid, to pick up changed
+     * entitlements. A failed exchange throws and leaves the current JWT in place.
+     */
+    async refreshAgentToken(): Promise<void> {
+        if (Date.now() - this.lastExchangeAt < MIN_REEXCHANGE_MS) return;
+        await this.ensureToken(true);
     }
 
     /** `GET /v1/agents/{id}` — the agent's own profile, including its feature flags. */

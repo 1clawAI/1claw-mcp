@@ -28,6 +28,7 @@ const fakeClient = (
             return claims;
         },
         tokenEntitlements: async () => exchange,
+        refreshAgentToken: async () => {},
         getAgent: async () => {
             if (profile instanceof Error) throw profile;
             return { id: "agent-1", ...(profile ?? {}) };

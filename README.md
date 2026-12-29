@@ -72,7 +72,7 @@ pnpm run build
 
 ## Tools
 
-The server ships **169 tools** (170 with `proxy_request` in local daemon mode) but a session only ever sees the **toolsets it is entitled to** — a vault-only agent is offered ~24 tools, not 169. **`inspect_content`** also runs in **`ONECLAW_LOCAL_ONLY=true`** mode without vault credentials. Also includes the `vault://secrets` resource.
+The server ships **169 tools** (170 with `proxy_request` in local daemon mode) but a session only ever sees the **toolsets it is entitled to** — a vault-only agent is offered ~28 tools, not 169. **`inspect_content`** also runs in **`ONECLAW_LOCAL_ONLY=true`** mode without vault credentials. Also includes the `vault://secrets` resource.
 
 ### Split packages
 
@@ -80,7 +80,7 @@ Two narrower builds of this same tree are published in lockstep, for stdio deplo
 
 | Package | Contains | Claim |
 | --- | --- | --- |
-| `@1claw/mcp-vault` | `vault` + `approvals` toolsets, `inspect_content`, `vault://secrets` (24 tools) | no signing, execute, cards, memory, platform or admin code in the package |
+| `@1claw/mcp-vault` | `vault` + `approvals` toolsets, `inspect_content`, `vault://secrets` (28 tools) | no signing, execute, cards, memory, platform or admin code in the package |
 | `@1claw/mcp-guard` | `inspect_content` only | no account, no credentials, no vault client in the package |
 
 Same env vars and behaviour; see `packages/vault/README.md` and `packages/guard/README.md`. The hosted server at `mcp.1claw.co` is always the umbrella.
@@ -92,9 +92,9 @@ Every tool belongs to one toolset (`src/toolsets.ts`). Which toolsets a session 
 | Toolset | On when | Tools |
 | --- | --- | --- |
 | `inspect` | always | `inspect_content` |
-| `vault` | any agent | secrets, versions, rotation, env bundles, vaults, sharing, connected accounts, child agents (~19) |
+| `vault` | any agent | secrets, versions, rotation, env bundles, vaults, sharing, connected accounts, child agents (~21) |
 | `approvals` | any agent | `request_approval`, `get_approval_status`, `get_approval`, `list_approvals`, `cancel_approval`, `list_pending_approvals` |
-| `intents` | `intents_api_enabled` | signing, simulation, submission, signing keys, portfolio, Safe accounts, Bankr lease (~18) |
+| `intents` | `intents_api_enabled` | signing, simulation, submission, signing keys, portfolio, Safe accounts, Bankr lease (~19) |
 | `execute` | `execution_intents_enabled` | bindings, `execute_http`, `execute_intent`, executions, connectors, event subscriptions (8) |
 | `cards` | `cards_enabled` | cards and gift cards (5) |
 | `memory` | `memory_enabled` | memory + `get_peer_context` (6) |
@@ -240,6 +240,10 @@ Every tool belongs to one toolset (`src/toolsets.ts`). Which toolsets a session 
 | `create_channel`       | Register a Telegram, WhatsApp, or Discord channel for an agent.             |
 | `list_channels`        | List messaging channels for an agent.                                     |
 | `send_channel_message` | Send an outbound message via a registered channel.                          |
+| `list_relays`          | List the agent relays this agent is on. Each relay is one-way, from one agent to another. |
+| `send_relay_message`   | Send a JSON message (at most 16 KiB) on a relay where this agent is the sender. |
+| `read_relay_inbox`     | Read unread relay messages, oldest first. Optionally wait up to 30 seconds for one. |
+| `ack_relay_message`    | Mark a relay message handled so it leaves the inbox.                         |
 | `list_oauth_providers` | List available OAuth providers (Google, GitHub, Slack, etc.).               |
 | `list_oauth_connections` | List OAuth connected accounts for an agent.                               |
 | `org_directory`        | List org agents for sub-agent discovery (capabilities, tags).               |
