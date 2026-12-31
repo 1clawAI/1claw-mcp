@@ -3,6 +3,52 @@ import { UserError } from "fastmcp";
 import type { OneClawClient } from "../client.js";
 import { OneClawApiError } from "../client/core.js";
 
+/**
+ * Reads the syntax `1claw env push` accepts, since it stores the `.env` file as it is: `export`,
+ * quotes, comments, escapes in double quotes and quoted values over several lines.
+ * A quote that never closes is part of the value.
+ */
+function parseEnv(content: string): Record<string, string> {
+    const env: Record<string, string> = {};
+    const lines = content.replace(/\r\n?/g, "\n").split("\n");
+    // Quote characters with no closing one in the rest of the file, so it is searched only once.
+    const unclosed = new Set<string>();
+
+    for (let i = 0; i < lines.length; i++) {
+        const entry = /^\s*(?:export\s+)?([A-Za-z_][\w.-]*)\s*=\s*(.*)$/.exec(lines[i]);
+        if (!entry) continue;
+        const [, key, rest] = entry;
+        env[key] = rest.replace(/\s#.*$/, "").trim();
+
+        const quote = rest[0];
+        if (!/^["'`]/.test(rest) || unclosed.has(quote)) continue;
+        const body: string[] = [];
+        let text = rest.slice(1);
+        let end = i;
+        while (closingQuote(text, quote) < 0 && end + 1 < lines.length) {
+            body.push(text);
+            text = lines[++end];
+        }
+        const close = closingQuote(text, quote);
+        if (close < 0) {
+            unclosed.add(quote);
+            continue;
+        }
+        const value = [...body, text.slice(0, close)].join("\n");
+        env[key] = quote === '"' ? value.replace(/\\([nrt"\\])/g, (_, c: string) => ESCAPES[c] ?? c) : value;
+        i = end;
+    }
+    return env;
+}
+
+const ESCAPES: Record<string, string> = { n: "\n", r: "\r", t: "\t" };
+
+/** Index of the first quote with nothing but a comment after it, or -1. */
+function closingQuote(line: string, quote: string): number {
+    const text = quote === '"' ? line.replace(/\\./g, "xx") : line;
+    return text.search(new RegExp(`${quote}\\s*(?:#.*)?$`));
+}
+
 export const getEnvBundleTool = (client: OneClawClient) => ({
     name: "get_env_bundle",
     description:
@@ -24,16 +70,7 @@ export const getEnvBundleTool = (client: OneClawClient) => ({
                 );
             }
 
-            const env: Record<string, string> = {};
-            for (const line of secret.value.split("\n")) {
-                const trimmed = line.trim();
-                if (!trimmed || trimmed.startsWith("#")) continue;
-                const eqIdx = trimmed.indexOf("=");
-                if (eqIdx === -1) continue;
-                env[trimmed.slice(0, eqIdx)] = trimmed.slice(eqIdx + 1);
-            }
-
-            return JSON.stringify(env, null, 2);
+            return JSON.stringify(parseEnv(secret.value), null, 2);
         } catch (err) {
             if (err instanceof OneClawApiError) {
                 if (err.status === 410) {

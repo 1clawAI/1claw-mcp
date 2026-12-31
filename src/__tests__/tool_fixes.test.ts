@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OneClawClient } from "../client/index.js";
 import { attachEntitlements, refreshEntitlementsIfStale, resolveEntitlements } from "../core/session.js";
+import { getEnvBundleTool } from "../tools/env.js";
 import { rotateAndStoreTool } from "../tools/secret_versions.js";
 import { searchDirectoryTool } from "../tools/search_directory.js";
 import { approvePendingApprovalTool } from "../tools/pending_approvals.js";
@@ -146,5 +147,42 @@ describe("approve_pending_approval", () => {
         for (const [decision, past] of [["approve", "approved"], ["reject", "rejected"]] as const) {
             expect(await tool.execute({ id: "i", decision, payload_hash: "h" }, ctx)).toBe(`Pending approval i ${past}.`);
         }
+    });
+});
+
+describe("get_env_bundle", () => {
+    const read = async (value: string) => {
+        const client = { getSecret: async () => ({ type: "env_bundle", value }) };
+        return JSON.parse(await getEnvBundleTool(client as never).execute({ path: "config/env" }, ctx));
+    };
+
+    it("reads a bundle pushed by the CLI", async () => {
+        const lines = [
+            "# comment",
+            'DB_URL="postgres://h/db?a=b"',
+            "export API_KEY=abc",
+            "NAME = bob # the builder",
+            "COLOR=a#b",
+            "GREETING='it's here'",
+            'ESCAPED="a\\"b\\nc" # note',
+            'PEM="-----BEGIN KEY-----',
+            "AB=",
+            '-----END KEY-----"',
+            "EMPTY=",
+        ];
+        expect(await read(lines.join("\r\n"))).toEqual({
+            DB_URL: "postgres://h/db?a=b",
+            API_KEY: "abc",
+            NAME: "bob",
+            COLOR: "a#b",
+            GREETING: "it's here",
+            ESCAPED: 'a"b\nc',
+            PEM: "-----BEGIN KEY-----\nAB=\n-----END KEY-----",
+            EMPTY: "",
+        });
+    });
+
+    it("keeps a quote that never closes, and the variables after it", async () => {
+        expect(await read("MSG='tis\nPLAIN=ok")).toEqual({ MSG: "'tis", PLAIN: "ok" });
     });
 });
